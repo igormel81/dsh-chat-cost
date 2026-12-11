@@ -100,3 +100,19 @@ test('spend before the first mark is reported as unlabelled rather than dropped'
   assert.equal(unlabelled.usd, 0.02)
   assert.equal(buckets.find((bucket) => bucket.label === 'later').usd, 0.03)
 })
+
+test('known zero spend is distinct from missing prices in each branch', () => {
+  const summary = summarizeTree([
+    { sessionId: 'root', parentSessionId: null, usage: {}, usd: 0 },
+    { sessionId: 'child', parentSessionId: 'root', usage: {}, usd: null }
+  ])
+  assert.equal(summary.totals.usd, 0)
+  assert.equal(summary.totals.chatUsd, 0)
+  assert.equal(summary.totals.subagentUsd, null)
+  const other = summarizeTree([
+    { sessionId: 'root', parentSessionId: null, usage: {}, usd: null },
+    { sessionId: 'child', parentSessionId: 'root', usage: {}, usd: 0 }
+  ])
+  assert.equal(other.totals.chatUsd, null)
+  assert.equal(other.totals.subagentUsd, 0)
+})

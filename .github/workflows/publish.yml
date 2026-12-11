@@ -99,13 +99,17 @@ jobs:
 
       - name: Publish
         if: inputs.dry_run == false && inputs.mode == 'direct'
-        run: npm publish --access public --provenance --tag "${{ inputs.dist_tag }}"
+        env:
+          DIST_TAG: ${{ inputs.dist_tag }}
+        run: npm publish --access public --provenance --tag "$DIST_TAG"
 
       # Staged publishing needs npm >= 11.15 and 2FA on the account; the version
       # only reaches the registry once a maintainer approves it on npmjs.com.
       - name: Stage for approval
         if: inputs.dry_run == false && inputs.mode == 'stage'
-        run: npm stage publish --tag "${{ inputs.dist_tag }}"
+        env:
+          DIST_TAG: ${{ inputs.dist_tag }}
+        run: npm stage publish --tag "$DIST_TAG"
 
       # A bad release should not stay installable by accident. Deprecation is a
       # packument write rather than a publish, and trusted publishing authorizes
@@ -115,7 +119,9 @@ jobs:
       # must not be reported as broken by a follow-up bookkeeping step.
       - name: Deprecate an earlier version (needs a token, not OIDC)
         if: inputs.deprecate != ''
+        env:
+          DEPRECATE_RANGE: ${{ inputs.deprecate }}
         run: |
-          npm deprecate "dsh-chat-cost@${{ inputs.deprecate }}" \
+          npm deprecate "dsh-chat-cost@$DEPRECATE_RANGE" \
             "fails to load at host boot; upgrade to 0.5.1 or later" \
-            || echo "::warning::deprecation was refused; run it with a token: npm deprecate dsh-chat-cost@${{ inputs.deprecate }} \"...\" --otp=<code>"
+            || echo "::warning::deprecation was refused; run it with a token: npm deprecate dsh-chat-cost@$DEPRECATE_RANGE \"...\" --otp=<code>"

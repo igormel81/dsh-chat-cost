@@ -73,3 +73,10 @@ test('peak windows are weekdays 01:00-04:00 and 06:00-10:00 UTC', () => {
   assert.equal(isPeakUtc(new Date('2026-09-14T07:30:00Z')), true)
   assert.equal(isPeakUtc(new Date('2026-09-13T02:00:00Z')), false) // Sunday
 })
+
+test('only actual route and model entries resolve to prices', () => {
+  assert.equal(providerKey('constructor'), null)
+  assert.equal(canonicalModelId('constructor'), 'constructor')
+  assert.equal(resolvePrice(catalog, 'deepseek-official', 'constructor'), null)
+  assert.equal(resolvePrice(catalog, 'openai', 'constructor'), null)
+})

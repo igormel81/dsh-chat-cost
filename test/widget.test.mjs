@@ -370,3 +370,14 @@ test('an answer the Host has no price for stays quiet instead of guessing', asyn
   assert.ok(retries.length > 0, 'a missing turn schedules another look')
   assert.equal(retries[0].ms, 700)
 })
+
+test('an unpriced subagent is not presented as a free one', async () => {
+  const body = { ...summary, totals: { usd: 0, chatUsd: 0, subagentUsd: null, subagentCount: 1, unpricedSessions: ['child'] } }
+  const { render } = loadBundle({ fetchImpl: respondWith(body) })
+  render({ sessionId: 'root', useProjection: () => usage })
+  await new Promise((resolve) => setImmediate(resolve))
+  const node = render({ sessionId: 'root', useProjection: () => usage })
+  assert.match(node.props.title, /this chat: \$0\.00000/)
+  assert.doesNotMatch(node.props.title, /subagents \(1\): \$0\.00000/)
+  assert.match(node.props.title, /1 session\(s\) have no catalog price/)
+})
