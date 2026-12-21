@@ -10,6 +10,7 @@ const catalog = JSON.parse(await readFile(join(here, '..', 'data', 'prices.json'
 
 test('provider routes map onto catalog providers', () => {
   assert.equal(providerKey('deepseek-official'), 'deepseek')
+  assert.equal(providerKey('deepseek-account'), 'deepseek')
   assert.equal(providerKey('moonshot'), 'moonshotai')
   assert.equal(providerKey('Claude'), 'anthropic')
   assert.equal(providerKey('gemini'), 'google')
@@ -31,6 +32,17 @@ test('deepseek uses the official table with peak tiers', () => {
   const usage = { uncachedInputTokens: 1000000, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0 }
   assert.equal(Math.round(priceUsage(price, usage, { peak: false }).usd * 1000) / 1000, 0.15)
   assert.equal(Math.round(priceUsage(price, usage, { peak: true }).usd * 1000) / 1000, 0.3)
+})
+
+test('the Desktop account route uses the DeepSeek official table', () => {
+  const account = resolvePrice(catalog, 'deepseek-account', 'deepseek-flash')
+  assert.deepEqual(account, resolvePrice(catalog, 'deepseek-official', 'deepseek-flash'))
+  assert.equal(account.source, 'official')
+  assert.equal(account.cost.input, 0.15)
+  assert.equal(account.cost.peakMultiplier, 2)
+
+  const usage = { uncachedInputTokens: 1000000, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0 }
+  assert.equal(priceUsage(account, usage, { peak: false }).usd, 0.15)
 })
 
 test('catalog providers resolve with cache write prices', () => {

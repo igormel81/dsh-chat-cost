@@ -39,7 +39,7 @@ const EXPECTED = ['en', 'zh', 'ru']
 
 test('the bundle exposes a Cordis plugin contract', () => {
   assert.equal(bundle.name, 'dsh-chat-cost')
-  assert.deepEqual(bundle.inject, ['connection'])
+  assert.deepEqual(bundle.inject, ['slots'])
   assert.equal(typeof bundle.apply, 'function')
 })
 
