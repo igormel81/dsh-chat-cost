@@ -69,21 +69,25 @@ function loadBundle({ navigatorLanguage = 'en-US', fetchImpl = async () => { thr
   // The plugin registers into two slots now — the composer readout and the
   // per-answer tail — so the stub keeps every registration by slot name.
   const slot = { registrations: [], renders: new Map(), register: null, render: null }
+  const services = {
+    slots: {
+      inject: (_name, callback) => { callback() },
+      register: (spec, render) => {
+        slot.registrations.push(spec)
+        slot.renders.set(spec.name, render)
+        if (spec.name === 'conversation.composer.dock') { slot.register = spec; slot.render = render }
+      }
+    },
+    locale: localeService,
+    connection: { api: { sessions: { models: async () => ({ result: { ok: true, value: { current: { provider: 'deepseek-official', model: 'deepseek-flash' } } } }) } } }
+  }
+  // Mirror client boot order: connection and locale are active while slots is
+  // still absent. Cordis starts a plugin once every declared service is ready;
+  // an undeclared lookup that returns undefined is never retried.
+  const active = new Set(['connection', 'locale'])
   const base = {
     get(name) {
-      if (name === 'slots') {
-        return {
-          inject: (_name, callback) => { callback() },
-          register: (spec, render) => {
-            slot.registrations.push(spec)
-            slot.renders.set(spec.name, render)
-            if (spec.name === 'conversation.composer.dock') { slot.register = spec; slot.render = render }
-          }
-        }
-      }
-      if (name === 'locale') return localeService
-      if (name === 'connection') return { api: { sessions: { models: async () => ({ result: { ok: true, value: { current: { provider: 'deepseek-official', model: 'deepseek-flash' } } } }) } } }
-      return undefined
+      return active.has(name) ? services[name] : undefined
     },
     effect: () => () => {}
   }
@@ -98,7 +102,15 @@ function loadBundle({ navigatorLanguage = 'en-US', fetchImpl = async () => { thr
     }
   })
 
-  loaded.apply(ctx, pluginConfig)
+  let applied = false
+  const startWhenInjectedServicesAreActive = () => {
+    if (applied || !loaded.inject.every((name) => active.has(name))) return
+    applied = true
+    loaded.apply(ctx, pluginConfig)
+  }
+  startWhenInjectedServicesAreActive()
+  active.add('slots')
+  startWhenInjectedServicesAreActive()
 
   /**
    * Render with fresh hooks, the way React would: the slot hands back an ELEMENT
@@ -163,7 +175,7 @@ const respondWith = (body) => async () => ({ ok: true, json: async () => body })
 test('the bundle requires nothing beyond the shell-seeded React', () => {
   const { requires, loaded } = loadBundle()
   assert.deepEqual([...new Set(requires)], ['react'])
-  assert.deepEqual(loaded.inject, ['connection'])
+  assert.deepEqual(loaded.inject, ['slots'])
 })
 
 test('the widget registers itself into the composer dock under its own id', () => {
